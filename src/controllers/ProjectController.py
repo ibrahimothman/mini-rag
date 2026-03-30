@@ -1,0 +1,13 @@
+from controllers.BaseController import BaseController
+import os
+
+class ProjectController (BaseController):
+    def __init__(self):
+        super().__init__()
+
+
+    def getProjectPath(self, project_id: str) -> str:
+        project_path = os.path.join(self.uploads_base_path, project_id)
+        if not os.path.exists(project_path):
+            os.makedirs(project_path, exist_ok=True)
+        return project_path

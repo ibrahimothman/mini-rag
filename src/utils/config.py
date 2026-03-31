@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     FILE_ALLOWED_EXTENSIONS: list[str]
     FILE_MAX_SIZE: int
     FILE_CHUNK_SIZE: int
+   
     class Config:
         env_file = ".env"
 

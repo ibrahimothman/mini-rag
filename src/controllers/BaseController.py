@@ -7,5 +7,5 @@ class BaseController:
         self.settings = get_settings()
         self.uploads_base_path = os.path.join(os.path.dirname(__file__), "..", "assets", "files")
 
-    def generateUUID(self) -> str:
+    def generate_uuid(self) -> str:
         return str(uuid.uuid4())

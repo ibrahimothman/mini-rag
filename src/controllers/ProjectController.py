@@ -6,7 +6,7 @@ class ProjectController (BaseController):
         super().__init__()
 
 
-    def getProjectPath(self, project_id: str) -> str:
+    def get_project_path(self, project_id: str) -> str:
         project_path = os.path.join(self.uploads_base_path, project_id)
         if not os.path.exists(project_path):
             os.makedirs(project_path, exist_ok=True)

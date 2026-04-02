@@ -1,0 +1,71 @@
+from fastapi import APIRouter, Depends
+import logging
+from api_schemas.project import ProjectCreateRequest
+from controllers.project_controller import ProjectController
+from enums.project import ProjectMessages
+from fastapi.responses import JSONResponse
+from fastapi import status
+from exceptions.project import ProjectCreationException, ProjectNotFoundException
+from api_schemas.project import ProjectResponse
+from enums.shared import SharedMessages
+from fastapi import Query
+from api_schemas.shared import PaginationRequest, SortRequest
+from api_schemas.shared import PaginatedResponse
+logger = logging.getLogger("uvicorn.error")
+
+project_router = APIRouter(
+    prefix="/api/v1/project",
+    tags=["api_v1", "project"],
+)
+
+@project_router.post("/create")
+async def create_project(
+    request: ProjectCreateRequest,
+    project_controller: ProjectController = Depends(ProjectController),
+):
+    try:
+        project = await project_controller.find_or_create_project(request.project_id)
+        return ProjectResponse.model_validate(project.model_dump())
+    
+    except ProjectCreationException as e:
+        logger.error(f"Error creating project: {e}")
+        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"message": e.message})
+    except Exception as e:
+        logger.error(f"Error creating project: {e}")
+        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"message": ProjectMessages.PROJECT_CREATION_FAILED.value})
+
+
+@project_router.get("/{project_id}")
+async def get_project(
+    project_id: str,
+    project_controller: ProjectController = Depends(ProjectController),
+):
+    try:
+        project = await project_controller.get_project_by_id(project_id)
+        logger.info(f"Project: {project}")
+        return ProjectResponse.model_validate(project.model_dump())
+    except ProjectNotFoundException as e:
+        logger.error(f"Error getting project: {e}")
+        return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"message": e.message})
+    except Exception as e:
+        logger.error(f"Error getting project: {e}")
+        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"message": SharedMessages.INTERNAL_SERVER_ERROR.value})
+        
+@project_router.get("/")
+async def get_projects(
+    project_controller: ProjectController = Depends(ProjectController),
+    pagination: PaginationRequest = Depends(),
+    sort: SortRequest = Depends(),
+):
+
+    total, projects, pages, has_next, has_previous = await project_controller.get_projects(pagination, sort)
+    return PaginatedResponse(
+        items=[ProjectResponse.model_validate(project.model_dump()) for project in projects],
+        total=total,
+        page=pagination.page,
+        limit=pagination.limit,
+        pages=pages,
+        has_next=has_next,
+        has_previous=has_previous
+    )
+

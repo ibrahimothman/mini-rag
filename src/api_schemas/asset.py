@@ -13,4 +13,5 @@ class AssetResponse(BaseModel):
     name: str
     project_id: str
     status: AssetStatus
+    asset_type: str
 

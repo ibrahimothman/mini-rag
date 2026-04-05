@@ -1,1 +1,1 @@
-from .file import FileProcessRequest
+from .asset import AssetProcessRequest, AssetResponse

@@ -1,1 +1,2 @@
-from .loader_factory import LoaderFactory
+from .asset_processor_factory import AssetProcessorFactory
+from .file_loader_factory import FileLoaderFactory

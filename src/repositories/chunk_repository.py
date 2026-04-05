@@ -5,8 +5,9 @@ from repositories.base_repository import BaseRepository
 from api_schemas.shared import PaginationRequest, SortRequest
 from models.chunk import Chunk
 from logging import getLogger
-from exceptions.file_exception import FileProcessingException
-from enums.file_enum import FileMessages
+from exceptions.asset_exception import AssetProcessingException
+from enums.asset_enum import AssetMessages
+from beanie import PydanticObjectId
 
 logger = getLogger(__name__)
 
@@ -35,17 +36,17 @@ class ChunkRepository(BaseRepository[Chunk]):
         except Exception as e:
             logger.error(f"error creating chunks: {e}")
             # rollback and delete file chunks
-            file_id = chunks[0].chunk_file_id
-            await self.delete_by_file_id(file_id)
-            raise FileProcessingException(FileMessages.FILE_PROCESSING_FAILED.value)
+            asset_id = chunks[0].asset_id
+            await self.delete_by_asset_id(asset_id)
+            raise AssetProcessingException(AssetMessages.ASSET_PROCESSING_FAILED.value)
 
     async def get_chunk_by_id(self, chunk_id: str) -> Chunk:
         return await Chunk.find_one(Chunk.chunk_id == chunk_id)
 
-    async def delete_by_file_id(self, file_id: str) -> None:
-        await Chunk.delete_many(Chunk.chunk_file_id == file_id)
+    async def delete_by_asset_id(self, asset_id: PydanticObjectId) -> None:
+        await Chunk.find(Chunk.asset_id == asset_id).delete()
 
-    async def get_count_by_file_id(self, file_id: str) -> int:
-        return await Chunk.find(Chunk.chunk_file_id == file_id).count()
+    async def get_count_by_asset_id(self, asset_id: str) -> int:
+        return await Chunk.find(Chunk.asset_id == asset_id).count()
 
    

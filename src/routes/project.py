@@ -11,6 +11,7 @@ from enums.shared import SharedMessages
 from fastapi import Query
 from api_schemas.shared import PaginationRequest, SortRequest
 from api_schemas.shared import PaginatedResponse
+from api_schemas.asset import AssetResponse
 logger = logging.getLogger("uvicorn.error")
 
 project_router = APIRouter(
@@ -20,11 +21,10 @@ project_router = APIRouter(
 
 @project_router.post("/create")
 async def create_project(
-    request: ProjectCreateRequest,
     project_controller: ProjectController = Depends(ProjectController),
 ):
     try:
-        project = await project_controller.find_or_create_project(request.project_id)
+        project = await project_controller.create_project()
         return ProjectResponse.model_validate(project.model_dump())
     
     except ProjectCreationException as e:
@@ -38,12 +38,16 @@ async def create_project(
 @project_router.get("/{project_id}")
 async def get_project(
     project_id: str,
+    with_assets: bool = Query(default=0),
     project_controller: ProjectController = Depends(ProjectController),
 ):
-    try:
-        project = await project_controller.get_project_by_id(project_id)
-        logger.info(f"Project: {project}")
-        return ProjectResponse.model_validate(project.model_dump())
+    try:   
+        project, assets = await project_controller.get_by_id_with_assets(project_id)
+        return {
+            "project": ProjectResponse.model_validate(project.model_dump()),
+            "assets": [AssetResponse.model_validate(asset.model_dump()) for asset in assets],
+            "total_assets": len(assets),
+        }
     except ProjectNotFoundException as e:
         logger.error(f"Error getting project: {e}")
         return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"message": e.message})

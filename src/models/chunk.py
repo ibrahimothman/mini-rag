@@ -1,17 +1,19 @@
-from beanie import Document, Link, Indexed
+from beanie import Document, Link, Indexed, PydanticObjectId
 from datetime import datetime
 from pydantic import Field
 from .project import Project
-from .file import File
+from .assets.asset import Asset
 from typing import Annotated
 
+
 class Chunk(Document):
-    chunk_content: str = Field(min_length=1)
-    chunk_metadata: dict
-    chunk_order: int = Field(ge=0)
-    chunk_file_id: Annotated[str, Indexed()]
-    chunk_project_id: Annotated[str, Indexed()]
+    content: str = Field(min_length=1)
+    metadata: dict
+    order: int = Field(ge=0)
+    asset_id: Annotated[PydanticObjectId, Indexed()]
+    project_id: Annotated[PydanticObjectId, Indexed()]
     created_at: datetime = Field(default_factory=datetime.now)
+
 
     class Settings:
         name = "chunks"      # MongoDB collection name

@@ -1,4 +1,5 @@
-from .file_upload_controller import FileUploadController
+from .asset_upload_controller import AssetUploadController
 from .project_controller import ProjectController
-from .file_process_controller import FileProcessController
+from .asset_process_controller import AssetProcessController
 from .chunk_controller import ChunkController
+from .asset_controller import AssetController

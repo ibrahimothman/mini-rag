@@ -1,10 +1,11 @@
 from fastapi import FastAPI
-from routes import base_router, file_router, project_router
+from routes import base_router, asset_router, project_router
 from motor.motor_asyncio import AsyncIOMotorClient
 from utils.config import get_settings
 from beanie import init_beanie
 from contextlib import asynccontextmanager
-from models import Project, Chunk, File
+from models import Project, Chunk
+from models.assets import Asset, FileAsset, ImageAsset
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -13,7 +14,13 @@ async def lifespan(app: FastAPI):
     client = AsyncIOMotorClient(settings.MONGODB_URL)
     await init_beanie(
         database=client[settings.MONGODB_NAME],
-        document_models=[Project, Chunk, File]     # register all beanie models here
+        document_models=[
+            Project,
+            Chunk,
+            Asset,
+            FileAsset,
+            ImageAsset,
+        ]
     )
     
     yield
@@ -25,5 +32,5 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(base_router)
-app.include_router(file_router)
+app.include_router(asset_router)
 app.include_router(project_router)

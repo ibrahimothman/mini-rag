@@ -1,34 +1,39 @@
-class FileValidationException(Exception):
+class AssetValidationException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileUploadException(Exception):
+class AssetUploadException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileProcessingException(Exception):
+class AssetProcessingException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileNotFoundException(Exception):
+class AssetNotFoundException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileLoaderException(Exception):
+class AssetLoaderException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileContentException(Exception):
+class AssetContentException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
 
-class FileAlreadyProcessedException(Exception):
+class AssetAlreadyProcessedException(Exception):
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)
+
+class AssetProcessingException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)

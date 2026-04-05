@@ -6,6 +6,10 @@ from models.project import Project
 from api_schemas.shared import PaginationRequest, SortRequest
 from api_schemas.project import ProjectFilterRequest
 from logging import getLogger
+from beanie import PydanticObjectId
+from exceptions.project import ProjectNotFoundException
+from enums.project import ProjectMessages
+
 logger = getLogger("uvicorn.error.project_repository")
 
 class ProjectRepository(BaseRepository[Project]):
@@ -15,20 +19,22 @@ class ProjectRepository(BaseRepository[Project]):
     def _get_sort_fields(self) -> dict:
         return {
             "created_at": Project.created_at,
-            "project_id": Project.project_id,
+            # "id": Project.id,
         }
 
-    async def create_project(self, project: Project) -> Project:
+    async def resolve(self, project_id: str | None = None) -> Project:
+        if project_id:
+            return await self.get_by_id(self._to_object_id(project_id))
+        else:
+            return await self.create(Project())
+
+    async def create(self, project: Project) -> Project:
         return await project.insert()
 
-    async def get_project_by_id(self, project_id: str) -> Project:
-        return await Project.find_one(Project.project_id == project_id)
-
-    async def find_or_create_project(self, project_id: str) -> Project:
-        project = await self.get_project_by_id(project_id)
+    async def get_by_id(self, project_id: str) -> Project:
+        project = await Project.find_one(Project.id == self._to_object_id(project_id))
         if not project:
-            return await self.create_project(Project(project_id=project_id))
-
+            raise ProjectNotFoundException(ProjectMessages.PROJECT_NOT_FOUND.value)
         return project
 
     async def get_all(

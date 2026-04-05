@@ -12,7 +12,7 @@ class ProjectFilterRequest(BaseModel):
     # more filters can be added here
 
 class ProjectResponse(BaseModel):
-    project_id: str
+    id: str
     created_at: datetime
 
 

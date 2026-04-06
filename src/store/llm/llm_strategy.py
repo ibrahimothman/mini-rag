@@ -22,7 +22,7 @@ class ILLMStrategy(ABC):
         pass
 
     @abstractmethod
-    def embed_text(self, text: str, document_type: str | None = None) -> list[float] | None:
+    def embed_text(self, text: str, input_type: str | None = None) -> list[float] | None:
         pass
 
     @abstractmethod

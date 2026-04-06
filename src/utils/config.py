@@ -15,6 +15,18 @@ class Settings(BaseSettings):
     MONGODB_URL: str
     MONGODB_NAME: str
 
+    GENERATION_PROVIDER: str
+    EMBEDDING_PROVIDER: str
+    OPENAI_API_KEY: str | None = None
+    OPENAI_API_URL: str | None = None
+    COHERE_API_KEY: str | None = None
+    GENERATION_MODEL_ID: str | None = None
+    EMBEDDING_MODEL_ID: str | None = None
+    EMBEDDING_DIMENSIONS: int | None = None
+    DEFAULT_INPUT_MAX_TOKENS: int | None = None
+    DEFAULT_OUTPUT_MAX_TOKENS: int | None = None
+    DEFAULT_TEMPERATURE: float | None = None
+
     class Config:
         env_file = ".env"
 

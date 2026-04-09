@@ -1,23 +1,23 @@
 from store.llm.llm_strategy import ILLMStrategy
 from openai import OpenAI
 import logging
-from store.llm.enum import OpenAIEnum
+from store.llm.enum import RoleEnum
 from store.llm.llm_exception import LLMGenerationException
 from store.llm.llm_exception import LLMEmbeddingException
 
 class OpenAIProvider(ILLMStrategy):
     def __init__(self, settings: dict):
-        self.api_key = settings["OPENAI_API_KEY"]
-        self.api_url = settings["OPENAI_API_URL"]
-        self.default_input_max_characters = settings["DEFAULT_INPUT_MAX_CHARACTERS"]
-        self.default_output_max_tokens = settings["DEFAULT_OUTPUT_MAX_TOKENS"]
-        self.default_temperature = settings["DEFAULT_TEMPERATURE"]
+        self.api_key = settings.OPENAI_API_KEY
+        self.api_url = settings.OPENAI_API_URL
+        self.default_input_max_characters = settings.DEFAULT_INPUT_MAX_CHARACTERS
+        self.default_output_max_tokens = settings.DEFAULT_OUTPUT_MAX_TOKENS
+        self.default_temperature = settings.DEFAULT_TEMPERATURE
         self.generation_model_id = None
         self.embedding_model_id = None
         self.embedding_dimensions = None
         self.client = OpenAI(
             api_key=self.api_key, 
-            api_url=self.api_url,
+            base_url=self.api_url,
         )
         self.logger = logging.getLogger(__name__)
 
@@ -38,28 +38,27 @@ class OpenAIProvider(ILLMStrategy):
             self.logger.error("Generation model not initialized")
             raise LLMGenerationException("Generation model not initialized")
 
-        if not max_output_tokens:
-            max_output_tokens = self.default_output_max_tokens
-
-        if not temperature:
-            temperature = self.default_temperature
-
         messages.append(
-            self.construct_prompt(prompt, OpenAIEnum.ROLE_USER)
+            self.construct_prompt(prompt, RoleEnum.USER)
         )
 
-        response = self.client.responses.create(
-            model=self.generation_model_id,
-            input=messages,
-            max_tokens=max_output_tokens,
-            temperature=temperature
-        )
+        try:
+            response = self.client.responses.create(
+                model=self.generation_model_id,
+                input=messages,
+                max_output_tokens=max_output_tokens or self.default_output_max_tokens,
+                temperature=temperature or self.default_temperature
+            )
+
+        except Exception as e:
+            self.logger.error(f"Failed to generate text using OpenAI: {e}")
+            raise LLMGenerationException(f"Failed to generate text using OpenAI: {e}")
 
         if not response or not response.output_text:
             self.logger.error("Failed to generate text using OpenAI")
             raise LLMGenerationException("Failed to generate text using OpenAI")
         
-        return response.output_text
+        return response.output_text   
 
 
     def embed_text(self, text: str, document_type: str | None = None) -> list[float] | None:

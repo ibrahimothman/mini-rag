@@ -9,9 +9,11 @@ class Asset(Document):
     project_id: Annotated[PydanticObjectId, Indexed()]
     path: str
     asset_type: str
+    size: int | None = None
     status: AssetStatus = AssetStatus.UPLOADED
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
+    chunk_count: int | None = None
     processed_at: Optional[datetime] = None
 
 

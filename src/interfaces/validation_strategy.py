@@ -6,5 +6,5 @@ from fastapi import UploadFile
 class IValidationStrategy(ABC):
 
     @abstractmethod
-    def validate(self, file: UploadFile) -> bool:
+    async def validate(self, file: UploadFile) -> bool:
         pass

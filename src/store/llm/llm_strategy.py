@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from store.llm.enum import InputType
+
 class ILLMStrategy(ABC):
 
     @abstractmethod
@@ -22,7 +24,7 @@ class ILLMStrategy(ABC):
         pass
 
     @abstractmethod
-    def embed_text(self, text: str, input_type: str | None = None) -> list[float] | None:
+    def embed_texts(self, texts: list[str], input_type: InputType | None = None, metadata: list[dict] | None = None) -> list[list[float]] | None:
         pass
 
     @abstractmethod

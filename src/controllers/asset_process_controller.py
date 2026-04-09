@@ -17,6 +17,7 @@ from exceptions.project import ProjectNotFoundException
 from enums.project import ProjectMessages
 from repositories.project_repository import ProjectRepository
 from pathlib import Path
+from services.processing_service import FileProcessingService
 
 logger = getLogger("uvicorn.error.asset_process_controller")
 
@@ -26,26 +27,31 @@ class AssetProcessController(BaseController):
         self.asset_repository = AssetRepository()
         self.chunk_repository = ChunkRepository()
         self.project_repository = ProjectRepository()
+        self.file_processing_service = FileProcessingService()
+        self.logger = getLogger(__name__)
+
 
     async def handle_process(
         self, 
         project_id: str, 
-        asset_id: str, 
+        assets_ids: list[str], 
         chunk_size: int, 
         overlap_size: int
     ) -> dict:
 
         # resolve chunk size and overlap size
-        chunk_size = chunk_size or 100
-        overlap_size = overlap_size or 20
+        chunk_size = chunk_size or self.settings.CHUNK_SIZE
+        overlap_size = overlap_size or self.settings.OVERLAP_SIZE
 
         # get project from db
         project = await self.project_repository.get_by_id(project_id)
 
         # 1. get asset from db
-        if asset_id:
-            asset = await self.asset_repository.get_by_id(asset_id)
-            assets = [asset]
+        assets = []
+        if assets_ids:
+            for asset_id in assets_ids:
+                asset = await self.asset_repository.get_by_id(asset_id)
+                assets.append(asset)
             
         else:
             # get all assets for the project and process the first one
@@ -83,24 +89,22 @@ class AssetProcessController(BaseController):
         chunks_count = 0       
         # process the asset in concurrent manner
         results = await asyncio.gather(
-            *[self._process_single_asset(project.id, asset, chunk_size, overlap_size) for asset in unprocessed],
+            *[self.file_processing_service.process(asset, chunk_size, overlap_size) for asset in unprocessed],
             return_exceptions=True
         )
 
         # aggregate the results
         # (asset1, chunks_count)
         # (asset2, failure)
-        for asset, result in zip(assets, results):
+        for unprocessed_asset, result in zip(unprocessed, results):
             if isinstance(result, Exception):
                 logger.error(f"Error processing asset: {result}")
                 continue
 
-            chunks_count += result["chunks_count"]
+            chunks_count += result.get("chunks_count", 0)
        
         succeeded = [r for r in results if r["status"] == AssetStatus.PROCESSED]
         failed = [r for r in results if r["status"] == AssetStatus.PROCESSING_FAILED]
-
-
 
         return {
             "project_id": str(project.id),
@@ -114,75 +118,8 @@ class AssetProcessController(BaseController):
         }
 
 
-    async def _process_single_asset(
-        self, 
-        project_id: PydanticObjectId, 
-        asset: Asset, 
-        chunk_size: int, 
-        overlap_size: int
-    ) -> list:
 
-
-        # 1. check if the asset exists in the storage
-        if not Path(asset.path).exists():
-            logger.error(f"Asset not found in the storage: {asset.path}")
-            await self.asset_repository.update_status(asset.id, AssetStatus.PROCESSING_FAILED)
-            return {
-                "asset_id": str(asset.id),
-                "name": asset.name,
-                "status": AssetStatus.PROCESSING_FAILED,
-                "chunks_count": 0,
-                "error": AssetMessages.ASSET_NOT_FOUND_IN_STORAGE.value,
-            }
-            
-        # 2. process the asset
-        asset_processor = AssetProcessorFactory.get_processor(asset)
-        try:
-            raw_chunks = asset_processor.process(asset, chunk_size, overlap_size)
-        except Exception as e:
-            logger.error(f"Error processing asset: {e}")
-            await self.asset_repository.update_status(asset.id, AssetStatus.PROCESSING_FAILED)
-            return {
-                "asset_id": str(asset.id),
-                "name": asset.name,
-                "status": AssetStatus.PROCESSING_FAILED,
-                "chunks_count": 0,
-                "error": str(e),
-            }
-
-        # 3. store chunks in the database
-        chunks = [
-            Chunk(
-                content=chunk.page_content,
-                metadata=chunk.metadata,
-                order=index,
-                asset_id=asset.id,
-                project_id=project_id
-            ) for index, chunk in enumerate(raw_chunks)
-        ] 
-
-        try:
-            await self.chunk_repository.create_many(chunks)
-            await self.asset_repository.update_status(asset.id, AssetStatus.PROCESSED)
-            return {
-                "asset_id": str(asset.id),
-                "name": asset.name,
-                "status": AssetStatus.PROCESSED,
-                "chunks_count": len(raw_chunks),
-            }
-        except Exception as e:
-            logger.error(f"Error creating chunks: {e}")
-            # delete all the asset's chunks
-            await self.chunk_repository.delete_by_asset_id(asset.id)
-            await self.asset_repository.update_status(asset.id, AssetStatus.PROCESSED)
-            return {
-                "asset_id": str(asset.id),
-                "name": asset.name,
-                "status": AssetStatus.PROCESSING_FAILED,
-                "chunks_count": 0,
-                "error": str(e),
-            }
-
+    
         
 
         

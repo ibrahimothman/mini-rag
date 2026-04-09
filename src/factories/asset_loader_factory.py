@@ -5,7 +5,8 @@ from logging import getLogger
 
 logger = getLogger("uvicorn.error.file_loader_factory")
 
-class FileLoaderFactory:
+
+class AssetLoaderFactory:
 
     _loaders = {
         FileProcessingType.PDF: PyMuPDFLoader,
@@ -13,8 +14,8 @@ class FileLoaderFactory:
     }
 
     @classmethod
-    def get_loader(cls, file_path: str, file_extension: str) -> PyMuPDFLoader | TextLoader:
-        loader = cls._loaders.get(file_extension)
+    def get_loader(cls, file_path: str, file_extension: str):
+        loader = cls._loaders.get(FileProcessingType(file_extension))
         if not loader:
             raise AssetLoaderException(AssetMessages.UNSUPPORTED_FILE_TYPE.value)
         return loader(file_path)

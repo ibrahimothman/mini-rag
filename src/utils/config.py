@@ -7,10 +7,12 @@ class Settings(BaseSettings):
     APP_DESCRIPTION: str
     UPLOADS_BASE_PATH: str
 
-    FILE_ALLOWED_EXTENSIONS: set[str]
-    FILE_MAX_SIZE: int
-    FILE_CHUNK_SIZE: int
-    FILE_CHUNK_BATCH_SIZE: int
+    ASSET_MIME_MAP: list[str]
+    ASSET_MAX_SIZE: int
+    ASSET_CHUNK_BATCH_SIZE: int
+    CHUNK_SIZE: int
+    OVERLAP_SIZE: int
+
     
     MONGODB_URL: str
     MONGODB_NAME: str
@@ -19,11 +21,18 @@ class Settings(BaseSettings):
     EMBEDDING_PROVIDER: str
     OPENAI_API_KEY: str | None = None
     OPENAI_API_URL: str | None = None
+    VECTOR_DB_URL: str | None = None
+    VECTOR_DB_COLLECTION: str | None = None
+    VECTOR_DB_SIMILARITY: str | None = None
+    VECTOR_DB_PROVIDER: str | None = None
+    CLAUDE_API_KEY: str | None = None
     COHERE_API_KEY: str | None = None
+    GROQ_API_KEY: str | None = None
+    GEMINI_API_KEY: str | None = None
     GENERATION_MODEL_ID: str | None = None
     EMBEDDING_MODEL_ID: str | None = None
     EMBEDDING_DIMENSIONS: int | None = None
-    DEFAULT_INPUT_MAX_TOKENS: int | None = None
+    DEFAULT_INPUT_MAX_CHARACTERS: int | None = None
     DEFAULT_OUTPUT_MAX_TOKENS: int | None = None
     DEFAULT_TEMPERATURE: float | None = None
 

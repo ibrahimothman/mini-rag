@@ -2,17 +2,16 @@ from enum import Enum
 class LLMProvider(str, Enum):
     OPENAI = "openai"
     COHERE = "cohere"
+    CLAUDE = "claude"
+    GROQ = "groq"
+    GEMINI = "gemini"
 
-class OpenAIEnum(str, Enum):
-    ROLE_SYSTEM = "system"
-    ROLE_USER = "user"
-    ROLE_ASSISTANT = "assistant"
-
+class RoleEnum(str, Enum):
+    SYSTEM = "system"
+    USER = "user"
+    ASSISTANT = "assistant"
 
 class CohereEnum(str, Enum):
-    ROLE_SYSTEM = "system"
-    ROLE_USER = "user"
-    ROLE_ASSISTANT = "assistant"
     DOCUMENT = "search_document"
     QUERY = "search_query"  
 

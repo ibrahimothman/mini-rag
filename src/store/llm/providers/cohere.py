@@ -1,16 +1,16 @@
 from store.llm.llm_strategy import ILLMStrategy
 import cohere
 import logging
-from store.llm.enum import CohereEnum, InputType
+from store.llm.enum import CohereEnum, InputType, RoleEnum
 from store.llm.llm_exception import LLMGenerationException, LLMEmbeddingException
 
 
 class CohereProvider(ILLMStrategy):
     def __init__(self, settings: dict):
-        self.api_key = settings["COHERE_API_KEY"]
-        self.default_input_max_characters = settings["DEFAULT_INPUT_MAX_CHARACTERS"]
-        self.default_output_max_tokens = settings["DEFAULT_OUTPUT_MAX_TOKENS"]
-        self.default_temperature = settings["DEFAULT_TEMPERATURE"]
+        self.api_key = settings.COHERE_API_KEY
+        self.default_input_max_characters = settings.DEFAULT_INPUT_MAX_CHARACTERS
+        self.default_output_max_tokens = settings.DEFAULT_OUTPUT_MAX_TOKENS
+        self.default_temperature = settings.DEFAULT_TEMPERATURE
         self.generation_model_id = None
         self.embedding_model_id = None
         self.embedding_dimensions = None
@@ -36,21 +36,15 @@ class CohereProvider(ILLMStrategy):
             self.logger.error("Generation model not initialized")
             raise LLMGenerationException("Generation model not initialized")
 
-        if not max_output_tokens:
-            max_output_tokens = self.default_output_max_tokens
-
-        if not temperature:
-            temperature = self.default_temperature
-
         messages.append(
-            self.construct_prompt(prompt, CohereEnum.ROLE_USER)
+            self.construct_prompt(prompt, RoleEnum.USER)
         )
 
         response = self.client.chat(
             model=self.generation_model_id,
             messages=messages,
-            max_tokens=max_output_tokens,
-            temperature=temperature
+            max_tokens=max_output_tokens or self.default_output_max_tokens,
+            temperature=temperature or self.default_temperature,
         )
 
         if not response or not response.message or not response.message.content or not response.message.content[0] or not response.message.content[0].text:

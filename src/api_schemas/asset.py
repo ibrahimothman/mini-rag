@@ -4,9 +4,9 @@ from enums.asset_enum import AssetStatus
 
 
 class AssetProcessRequest(BaseModel):
-    asset_id: Optional[str] = None
-    chunk_size: Optional[int] = None
-    overlap_size: Optional[int] = None
+    assets_ids: list[str] | None = None
+    chunk_size: int | None = None
+    overlap_size: int | None = None
 
 class AssetResponse(BaseModel):
     id: str

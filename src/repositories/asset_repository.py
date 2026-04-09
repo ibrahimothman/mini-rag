@@ -8,6 +8,8 @@ from logging import getLogger
 from beanie import PydanticObjectId
 from exceptions.asset_exception import AssetNotFoundException
 from enums.asset_enum import AssetMessages, AssetStatus
+from exceptions.asset_exception import AssetDeletionException
+import traceback
 
 logger = getLogger("uvicorn.error.file_repository")
 
@@ -39,8 +41,28 @@ class AssetRepository(BaseRepository[Asset]):
             }
         })
 
+    async def delete(self, asset_id: str) -> bool:
+        asset_obj_id = self._to_object_id(asset_id)
+        try:
+            await Asset.find_one(Asset.id == asset_obj_id, with_children=True).delete()
+            return True
+        except Exception as e:
+            logger.error(f"Error deleting asset from db: {traceback.format_exc()}")
+            raise AssetDeletionException(AssetMessages.ASSET_DELETION_FAILED.value)
+        
     
 
+    async def update(self, asset_id: str, updates: dict) -> Asset:
+        asset_obj_id = self._to_object_id(asset_id)
+        asset = await self.get_by_id(asset_id)
+        try:
+            await Asset.find_one(Asset.id == asset_obj_id, with_children=True).update({
+                "$set": updates
+            })
+            
+        except Exception as e:
+            logger.error(f"Error updating asset: {traceback.format_exc()}")
+            raise DBUpdateException("Error updating asset")
 
     
 

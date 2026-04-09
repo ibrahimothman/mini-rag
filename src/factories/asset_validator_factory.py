@@ -24,9 +24,7 @@ class AssetValidatorFactory:
         self.settings = settings
 
     def get_validator(self, asset_type: str) -> IValidationStrategy:
-        logger.info(f"Getting validator for asset type: {asset_type}")
         validator = self._validators.get(asset_type)
-        logger.info(f"Validator found: {validator}")
         if not validator:
             raise AssetValidationException(AssetMessages.UNSUPPORTED_FILE_TYPE.value)
         return validator(self.settings)

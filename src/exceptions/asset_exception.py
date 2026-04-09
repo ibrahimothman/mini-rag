@@ -37,3 +37,23 @@ class AssetProcessingException(Exception):
     def __init__(self, message: str):
         self.message = message
         super().__init__(self.message)
+
+class AssetStorageException(Exception):
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)
+
+class AssetDeletionException(Exception):
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)
+
+class AssetChunkingException(Exception):
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)
+
+class AssetLoadingException(Exception):
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(self.message)

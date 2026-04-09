@@ -1,6 +1,6 @@
 from interfaces.process_strategy import IProcessorStrategy
 from models.assets.file_asset import FileAsset
-from factories.file_loader_factory import FileLoaderFactory 
+from factories.asset_loader_factory import AssetLoaderFactory 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from logging import getLogger
 from exceptions.asset_exception import AssetProcessingException
@@ -15,7 +15,7 @@ class FileAssetProcessor(IProcessorStrategy):
 
     def load(self, asset: FileAsset) -> list:
         """Load the file content"""
-        loader = FileLoaderFactory.get_loader(asset.path, asset.file_extension)
+        loader = AssetLoaderFactory.get_loader(asset.path, asset.file_extension)
         content = loader.load()
         return content
 

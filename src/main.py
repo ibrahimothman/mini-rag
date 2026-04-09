@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from routes import base_router, asset_router, project_router
+from routes import base_router, asset_router, project_router, llm_router, vector_db_router, chunk_router
 from motor.motor_asyncio import AsyncIOMotorClient
 from utils.config import get_settings
 from beanie import init_beanie
@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from models import Project, Chunk
 from models.assets import Asset, FileAsset, ImageAsset
 from store.llm.llm_factory import LLMFactory
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,17 +25,6 @@ async def lifespan(app: FastAPI):
         ]
     )
 
-    # initialize llm provider with default settings
-    llm_factory = LLMFactory(settings)
-    app.llm_generation_client = llm_factory.create(provider=settings.GENERATION_PROVIDER)
-    app.llm_generation_client.set_generation_model_id(model_id=settings.GENERATION_MODEL_ID)
-
-    app.llm_embedding_client = llm_factory.create(provider=settings.EMBEDDING_PROVIDER)
-    app.llm_embedding_client.set_embedding_model_id(
-        model_id=settings.EMBEDDING_MODEL_ID, 
-        dimensions=settings.EMBEDDING_DIMENSIONS
-    )
-
     yield
 
     # shutdown — close connection
@@ -47,3 +37,6 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(base_router)
 app.include_router(asset_router)
 app.include_router(project_router)
+app.include_router(llm_router)
+app.include_router(vector_db_router)
+app.include_router(chunk_router)

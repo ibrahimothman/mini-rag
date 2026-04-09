@@ -14,12 +14,11 @@ import traceback
 from exceptions.project import ProjectNotFoundException
 from enums.project import ProjectMessages
 from repositories.project_repository import ProjectRepository
+import magic
 
-logger = getLogger("uvicorn.error.asset_upload_controller")
 
 
 class AssetUploadController(BaseController):
-
 
     _asset_type_mapping = {
         "application/pdf": "file",
@@ -33,33 +32,46 @@ class AssetUploadController(BaseController):
         self.asset_repository = AssetRepository()
         self.project_repository = ProjectRepository()
 
+        self.logger = getLogger(__name__)
+
     async def handle_upload(self, project_id: str, file: UploadFile) -> tuple[str, str]:
         
+        # 1. Basic validation
+        file_bytes = await file.read()
+        if len(file_bytes) == 0:
+            self.logger.error(f"Empty file: {file.filename}")
+            raise AssetValidationException(AssetMessages.EMPTY_ASSET.value)
 
-        asset_type = self._determine_asset_type(file=file)
-        if not asset_type:
+        detected_mime = magic.from_buffer(file_bytes, mime=True)
+
+        if detected_mime not in self.settings.ASSET_MIME_MAP:
+            self.logger.error(f"Unsupported file type: {detected_mime}")
             raise AssetValidationException(AssetMessages.UNSUPPORTED_FILE_TYPE.value)
 
-        # 1. pick the proper asset validator and validate the asset
+        asset_type = self._asset_type_mapping[detected_mime]
+
+        # 3. validate the asset
         validator = self.asset_validator_factory.get_validator(asset_type=asset_type)
-        is_valid, message = validator.validate(file)
+        is_valid, message, file_bytes, file_size, file_mime = await validator.validate(file_bytes, detected_mime)
         if not is_valid:
+
             raise AssetValidationException(message)
+        
 
-
-        # 2. get project
+        # 4. get project
         project = await self.project_repository.resolve(project_id)
 
-        # 3. store the asset in the local storage
-        path, name = await self.storage_service.save(str(project.id), file)
+        # 5. store the asset in the local storage
+        path, name = await self.storage_service.save(str(project.id), file_bytes, file.filename)
         asset_extension = Path(name).suffix.lstrip('.')
 
-        # 4. store the asset in the database
+        # 6. store the asset in the database
         try:
             asset = FileAsset(
                 path=str(path),
                 name=name,
                 asset_type=asset_type,
+                size=file.size,
                 project_id=project.id,
                 file_extension=asset_extension,
                 
@@ -76,15 +88,11 @@ class AssetUploadController(BaseController):
         except Exception as e:
             logger.error(f"Error creating asset: {traceback.format_exc()}")
             # rollback and delete file from local storage
-            await self.storage_service.delete(str(path))
+            await self.storage_service.delete(path)
             raise AssetUploadException(AssetMessages.ASSET_UPLOAD_FAILED.value)
 
 
-    def _determine_asset_type(self, file: UploadFile) -> str:
-        asset_type = self._asset_type_mapping.get(file.content_type)
-        if not asset_type:
-            raise AssetValidationException(AssetMessages.UNSUPPORTED_FILE_TYPE.value)
-        return asset_type
+  
 
 
 

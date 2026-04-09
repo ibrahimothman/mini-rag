@@ -22,6 +22,7 @@ from repositories.asset_repository import AssetRepository
 from exceptions.db_exception import DBException
 from enums.asset_enum import AssetStatus
 from pydantic import BaseModel
+from api_schemas.asset import AssetResponse
 
 
 
@@ -44,15 +45,12 @@ async def upload_file(
     
     try:  
         result = await asset_upload_controller.handle_upload(project_id, file)
-        return JSONResponse(
-            status_code=status.HTTP_200_OK, 
-            content={
-                "message": SharedMessages.SUCCESSFUL_OPERATION.value, 
-                "asset": result
-            }
-        )
+        return {
+            "message": SharedMessages.SUCCESSFUL_OPERATION.value, 
+            "asset": AssetResponse.model_validate(result.model_dump(mode="json"))
+        }
 
-    except ProjectNotFoundException as e:
+    except NotFoundException as e:
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND, 
             content={

@@ -91,7 +91,7 @@ class AssetProcessController(BaseController):
         chunks_count = 0       
         # process the asset in concurrent manner
         results = await asyncio.gather(
-            *[self.file_processing_service.process(asset, chunk_size, overlap_size, embedding_dimensions) for asset in unprocessed],
+            *[self.file_processing_service.process(asset, chunk_size, overlap_size, embedding_dimensions, project.vector_collection_name) for asset in unprocessed],
             return_exceptions=True
         )
 

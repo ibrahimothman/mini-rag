@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Optional
 from enums.asset_enum import AssetStatus
-
+from datetime import datetime
 
 class AssetProcessRequest(BaseModel):
     assets_ids: list[str] | None = None
@@ -15,4 +15,8 @@ class AssetResponse(BaseModel):
     project_id: str
     status: AssetStatus
     asset_type: str
+    created_at: datetime
+    updated_at: datetime
+    processed_at: datetime | None = None
+    chunk_count: int | None = None
 

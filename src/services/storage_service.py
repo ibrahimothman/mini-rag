@@ -7,6 +7,7 @@ import uuid
 from logging import getLogger
 from exceptions.asset_exception import AssetNotFoundException, AssetStorageException
 from enums.asset_enum import AssetMessages
+import shutil
 logger = getLogger("uvicorn.error.storage_service")
     
 class StorageService:
@@ -39,6 +40,10 @@ class StorageService:
             logger.error(f"Asset not found in storage: {path}")
             raise AssetNotFoundException(AssetMessages.ASSET_NOT_FOUND.value)
         try:
+
+            if path.is_dir():
+                shutil.rmtree(path)
+                return
            
             path.unlink()
 

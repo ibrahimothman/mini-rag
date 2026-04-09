@@ -1,5 +1,5 @@
 from beanie import Document, Link, Indexed, PydanticObjectId
-from datetime import datetime
+from datetime import datetime, timezone
 from pydantic import Field
 from .project import Project
 from .assets.asset import Asset
@@ -18,7 +18,7 @@ class Chunk(Document):
     order: int = Field(ge=0)
     asset_id: Annotated[PydanticObjectId, Indexed()]
     project_id: Annotated[PydanticObjectId, Indexed()]
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = datetime.now(timezone.utc)
 
     # TODO: think of adding modality: asset can have multiple modalities chunks
 

@@ -13,7 +13,7 @@ from logging import getLogger
 import traceback
 import uuid
 from utils import helpers
-from datetime import datetime
+from datetime import datetime, timezone
 
 class FileProcessingService:
     def __init__(self):
@@ -24,7 +24,14 @@ class FileProcessingService:
 
         self.logger = getLogger(__name__)
 
-    async def process(self, asset: Asset, chunk_size: int, overlap_size: int, embedding_dimensions: int) -> list:
+    async def process(
+        self, 
+        asset: Asset, 
+        chunk_size: int, 
+        overlap_size: int, 
+        embedding_dimensions: int,
+        project_vector_collection_name: str
+    ) -> list:
 
         current_asset_status = asset.status
         chunks = []
@@ -79,13 +86,11 @@ class FileProcessingService:
 
             #5. store chunks to vector sotre
             # 5.1 get or create the collection
-            project_collection_name = f"project_{str(asset.project_id)}"
-            if not self.vector_store_service.exists(project_collection_name):
-                self.vector_store_service.create(project_collection_name, embedding_dimensions)
-            
+            if not self.vector_store_service.exists(project_vector_collection_name):
+                self.vector_store_service.create(project_vector_collection_name, embedding_dimensions)
 
             self.vector_store_service.store(
-                collection_name=project_collection_name,
+                collection_name=project_vector_collection_name,
                 vectors=embeddings,
                 ids=[helpers.object_id_to_uuid(id) for id in chunks_ids],
                 payloads=[{
@@ -105,7 +110,7 @@ class FileProcessingService:
             try:    
                 await self.asset_repository.update(asset.id, {
                     "status": current_asset_status,
-                     "processed_at": datetime.now()
+                    "processed_at": datetime.now(timezone.utc)
                 })
             except Exception as e:
                 self.logger.error(f"could not update asset status in the db. Current asset status: {current_asset_status}. Error: {traceback.format_exc()}")
@@ -128,7 +133,7 @@ class FileProcessingService:
 
             elif not vectors_stored:
                 self.vector_store_service.delete(
-                    collection_name=project_collection_name,
+                    collection_name=project_vector_collection_name,
                     filters={
                         "asset_id": str(asset.id)
                     }
@@ -141,7 +146,7 @@ class FileProcessingService:
             try:
                 await self.asset_repository.update(asset.id, {
                     "status": current_asset_status,
-                    "processed_at": datetime.now()
+                    "processed_at": datetime.now(timezone.utc)
                 })
             except Exception as e:
                 self.logger.error(f"could not update asset status in the db after failed processing. Current asset status: {current_asset_status}. Error: {traceback.format_exc()}")

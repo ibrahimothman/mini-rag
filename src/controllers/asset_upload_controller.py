@@ -78,17 +78,12 @@ class AssetUploadController(BaseController):
             )
 
             created_asset = await self.asset_repository.create(asset)
-            return {
-                "id": str(created_asset.id),
-                "name": created_asset.name,
-                "project_id": str(created_asset.project_id),
-                "file_extension": created_asset.file_extension,
-                "status": created_asset.status,
-            }
+            self.logger.error(f"Asset created: {type(created_asset)}")
+            return created_asset
         except Exception as e:
-            logger.error(f"Error creating asset: {traceback.format_exc()}")
+            self.logger.error(f"Error creating asset: {traceback.format_exc()}")
             # rollback and delete file from local storage
-            await self.storage_service.delete(path)
+            self.storage_service.delete(Path(path))
             raise AssetUploadException(AssetMessages.ASSET_UPLOAD_FAILED.value)
 
 

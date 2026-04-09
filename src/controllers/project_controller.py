@@ -14,8 +14,9 @@ from repositories.chunk_repository import ChunkRepository
 from services.vector_store_service import VectorStoreService
 from exceptions.project import ProjectDeletionException
 import traceback
+from services.storage_service import StorageService
+from pathlib import Path
 
-logger = getLogger("uvicorn.error.project_controller")
 
 class ProjectController(BaseController):
     def __init__(self):
@@ -24,9 +25,13 @@ class ProjectController(BaseController):
         self.asset_repository = AssetRepository()
         self.chunk_repository = ChunkRepository()
         self.vector_store_service = VectorStoreService()
+        self.storage_service = StorageService(self.settings)
+
+        self.logger = getLogger(__name__)
 
     async def create_project(self) -> Project:
-        return await self.project_repository.create(Project())
+        project = await self.project_repository.create(Project())
+        return project
 
     def get_project_path(self, project_id: str) -> str:
         project_path = os.path.join(self.uploads_base_path, project_id)
@@ -44,7 +49,13 @@ class ProjectController(BaseController):
         assets = await self.asset_repository.get_by_project_id(project_id)
         return project, assets
 
-    async def get_projects(self, pagination: PaginationRequest, sort: SortRequest, filters: ProjectFilterRequest | None = None) -> list[Project]:
+    async def get_projects(
+        self, 
+        pagination: PaginationRequest,
+        sort: SortRequest,
+        filters: ProjectFilterRequest | None = None
+    ) -> list[Project]:
+
         total, projects = await self.project_repository.get_all(pagination, sort, filters)
   
         pages = total // pagination.limit + (1 if total % pagination.limit > 0 else 0)
@@ -55,12 +66,15 @@ class ProjectController(BaseController):
 
 
     async def delete_project(self, project_id: str) -> None:
-        self.vector_store_service.delete(f"project_{project_id}")
+        project = await self.get_by_id(project_id)
+        project_collection_exists = self.vector_store_service.exists(project.vector_collection_name)
+        if project_collection_exists:
+            self.vector_store_service.delete(project.vector_collection_name)
         await self.chunk_repository.delete_by_project_id(project_id)
         await self.asset_repository.delete_by_project_id(project_id)
+        self.storage_service.delete(Path(self.get_project_path(project_id)))
         await self.project_repository.delete(project_id)
         
         
-       
         
        

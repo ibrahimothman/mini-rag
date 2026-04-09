@@ -14,5 +14,7 @@ class ProjectFilterRequest(BaseModel):
 class ProjectResponse(BaseModel):
     id: str
     created_at: datetime
+    updated_at: datetime
+    vector_collection_name: str | None = None
 
 

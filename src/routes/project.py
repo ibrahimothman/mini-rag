@@ -17,8 +17,8 @@ from exceptions.shared import NotFoundException
 logger = logging.getLogger("uvicorn.error")
 
 project_router = APIRouter(
-    prefix="/api/v1/project",
-    tags=["api_v1", "project"],
+    prefix="/api/v1/projects",
+    tags=["api_v1", "projects"],
 )
 
 @project_router.post("/create")
@@ -50,7 +50,7 @@ async def get_project(
             "assets": [AssetResponse.model_validate(asset.model_dump()) for asset in assets],
             "total_assets": len(assets),
         }
-    except ProjectNotFoundException as e:
+    except NotFoundException as e:
         logger.error(f"Error getting project: {e}")
         return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"message": e.message})
     except Exception as e:

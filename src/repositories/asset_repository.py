@@ -7,6 +7,7 @@ from models.assets.asset import Asset
 from logging import getLogger
 from beanie import PydanticObjectId
 from exceptions.asset_exception import AssetNotFoundException
+from exceptions.db_exception import DBException
 from enums.asset_enum import AssetMessages, AssetStatus
 from exceptions.asset_exception import AssetDeletionException
 import traceback
@@ -42,15 +43,19 @@ class AssetRepository(BaseRepository[Asset]):
         })
 
     async def delete(self, asset_id: str) -> bool:
-        asset_obj_id = self._to_object_id(asset_id)
         try:
-            await Asset.find_one(Asset.id == asset_obj_id, with_children=True).delete()
+            await Asset.find_one(Asset.id == self._to_object_id(asset_id), with_children=True).delete()
             return True
         except Exception as e:
             logger.error(f"Error deleting asset from db: {traceback.format_exc()}")
             raise AssetDeletionException(AssetMessages.ASSET_DELETION_FAILED.value)
         
-    
+    async def delete_by_project_id(self, project_id: str) -> None:
+        try:
+            await Asset.find(Asset.project_id == self._to_object_id(project_id), with_children=True).delete()
+        except Exception as e:
+            logger.error(f"Error deleting assets by project id: {traceback.format_exc()}")
+            raise DBException(f"Error deleting assets by project id")
 
     async def update(self, asset_id: str, updates: dict) -> Asset:
         asset_obj_id = self._to_object_id(asset_id)
@@ -62,7 +67,7 @@ class AssetRepository(BaseRepository[Asset]):
             
         except Exception as e:
             logger.error(f"Error updating asset: {traceback.format_exc()}")
-            raise DBUpdateException("Error updating asset")
+            raise DBException("Error updating asset")
 
     
 

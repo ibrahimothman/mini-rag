@@ -36,12 +36,14 @@ class AssetProcessController(BaseController):
         project_id: str, 
         assets_ids: list[str], 
         chunk_size: int, 
-        overlap_size: int
+        overlap_size: int,
+        embedding_dimensions: int
     ) -> dict:
 
         # resolve chunk size and overlap size
         chunk_size = chunk_size or self.settings.CHUNK_SIZE
         overlap_size = overlap_size or self.settings.OVERLAP_SIZE
+        embedding_dimensions = embedding_dimensions or self.settings.EMBEDDING_DIMENSIONS
 
         # get project from db
         project = await self.project_repository.get_by_id(project_id)
@@ -89,7 +91,7 @@ class AssetProcessController(BaseController):
         chunks_count = 0       
         # process the asset in concurrent manner
         results = await asyncio.gather(
-            *[self.file_processing_service.process(asset, chunk_size, overlap_size) for asset in unprocessed],
+            *[self.file_processing_service.process(asset, chunk_size, overlap_size, embedding_dimensions) for asset in unprocessed],
             return_exceptions=True
         )
 

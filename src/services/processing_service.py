@@ -22,10 +22,9 @@ class FileProcessingService:
         self.asset_repository = AssetRepository()
         self.chunk_repository = ChunkRepository()
 
-        self.collection_name = "docs"
         self.logger = getLogger(__name__)
 
-    async def process(self, asset: Asset, chunk_size: int, overlap_size: int) -> list:
+    async def process(self, asset: Asset, chunk_size: int, overlap_size: int, embedding_dimensions: int) -> list:
 
         current_asset_status = asset.status
         chunks = []
@@ -79,8 +78,14 @@ class FileProcessingService:
             )
 
             #5. store chunks to vector sotre
+            # 5.1 get or create the collection
+            project_collection_name = f"project_{str(asset.project_id)}"
+            if not self.vector_store_service.exists(project_collection_name):
+                self.vector_store_service.create(project_collection_name, embedding_dimensions)
+            
+
             self.vector_store_service.store(
-                collection_name=self.collection_name,
+                collection_name=project_collection_name,
                 vectors=embeddings,
                 ids=[helpers.object_id_to_uuid(id) for id in chunks_ids],
                 payloads=[{
@@ -123,7 +128,7 @@ class FileProcessingService:
 
             elif not vectors_stored:
                 self.vector_store_service.delete(
-                    collection_name=self.collection_name,
+                    collection_name=project_collection_name,
                     filters={
                         "asset_id": str(asset.id)
                     }

@@ -7,6 +7,7 @@ class AssetProcessRequest(BaseModel):
     assets_ids: list[str] | None = None
     chunk_size: int | None = None
     overlap_size: int | None = None
+    embedding_dimensions: int | None = None
 
 class AssetResponse(BaseModel):
     id: str

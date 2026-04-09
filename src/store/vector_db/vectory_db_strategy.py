@@ -17,7 +17,7 @@ class IVectorDBStrategy(ABC):
         pass
 
     @abstractmethod
-    def create(self, collection_name: str, dimensions: int) -> None:
+    def create(self, collection_name: str, embedding_dimensions: int) -> None:
         pass
 
     @abstractmethod

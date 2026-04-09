@@ -10,6 +10,10 @@ from api_schemas.project import ProjectFilterRequest
 from beanie import PydanticObjectId
 from controllers.asset_controller import AssetController
 from repositories.asset_repository import AssetRepository
+from repositories.chunk_repository import ChunkRepository
+from services.vector_store_service import VectorStoreService
+from exceptions.project import ProjectDeletionException
+import traceback
 
 logger = getLogger("uvicorn.error.project_controller")
 
@@ -18,6 +22,8 @@ class ProjectController(BaseController):
         super().__init__()
         self.project_repository = ProjectRepository()
         self.asset_repository = AssetRepository()
+        self.chunk_repository = ChunkRepository()
+        self.vector_store_service = VectorStoreService()
 
     async def create_project(self) -> Project:
         return await self.project_repository.create(Project())
@@ -48,7 +54,13 @@ class ProjectController(BaseController):
         return total, projects, pages, has_next, has_previous
 
 
-    
+    async def delete_project(self, project_id: str) -> None:
+        self.vector_store_service.delete(f"project_{project_id}")
+        await self.chunk_repository.delete_by_project_id(project_id)
+        await self.asset_repository.delete_by_project_id(project_id)
+        await self.project_repository.delete(project_id)
         
+        
+       
         
        

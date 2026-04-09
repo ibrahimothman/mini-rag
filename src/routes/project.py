@@ -12,6 +12,8 @@ from fastapi import Query
 from api_schemas.shared import PaginationRequest, SortRequest
 from api_schemas.shared import PaginatedResponse
 from api_schemas.asset import AssetResponse
+from exceptions.project import ProjectDeletionException
+from exceptions.shared import NotFoundException
 logger = logging.getLogger("uvicorn.error")
 
 project_router = APIRouter(
@@ -73,3 +75,19 @@ async def get_projects(
         has_previous=has_previous
     )
 
+@project_router.delete("/{project_id}")
+async def delete_project(
+    project_id: str,
+    project_controller: ProjectController = Depends(ProjectController),
+):
+    try:
+        await project_controller.delete_project(project_id)
+        return JSONResponse(status_code=status.HTTP_200_OK, content={"message": SharedMessages.SUCCESSFUL_OPERATION.value})
+
+    except NotFoundException as e:
+        logger.error(f"Error deleting project: {e}")
+        return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"message": e.message})
+   
+    except Exception as e:
+        logger.error(f"Error deleting project: {e}")
+        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"message": SharedMessages.INTERNAL_SERVER_ERROR.value})

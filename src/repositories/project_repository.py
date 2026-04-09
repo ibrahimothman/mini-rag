@@ -9,7 +9,8 @@ from logging import getLogger
 from beanie import PydanticObjectId
 from exceptions.project import ProjectNotFoundException
 from enums.project import ProjectMessages
-
+from exceptions.shared import NotFoundException
+import traceback
 logger = getLogger("uvicorn.error.project_repository")
 
 class ProjectRepository(BaseRepository[Project]):
@@ -31,10 +32,14 @@ class ProjectRepository(BaseRepository[Project]):
     async def create(self, project: Project) -> Project:
         return await project.insert()
 
+    async def delete(self, project_id: str) -> None:
+        project = await self.get_by_id(project_id)
+        await project.delete()
+
     async def get_by_id(self, project_id: str) -> Project:
         project = await Project.find_one(Project.id == self._to_object_id(project_id))
         if not project:
-            raise ProjectNotFoundException(ProjectMessages.PROJECT_NOT_FOUND.value)
+            raise NotFoundException(ProjectMessages.PROJECT_NOT_FOUND.value)
         return project
 
     async def get_all(

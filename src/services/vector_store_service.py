@@ -13,4 +13,12 @@ class VectorStoreService:
 
     def delete(self, collection_name: str, filters: dict | None = None) -> None:
         self.client.delete(collection_name, filters)
-        
+
+
+    def exists(self, collection_name: str) -> bool:
+        return self.client.exists(collection_name)
+
+    def create(self, collection_name: str, embedding_dimensions: int) -> str:
+        self.client.create(collection_name, embedding_dimensions=embedding_dimensions)
+
+   

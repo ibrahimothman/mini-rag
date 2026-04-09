@@ -40,7 +40,6 @@ class ChunkRepository(BaseRepository[Chunk]):
                 batch = chunks[i:i + batch_size]
                 results = await Chunk.insert_many(batch)
                 saved_chunks_ids.extend(results.inserted_ids)
-                self.logger.error(f"saved_chunks_ids: {saved_chunks_ids}")
             return saved_chunks_ids
         except Exception as e:
             self.logger.error(f"error creating chunks: {traceback.format_exc()}")

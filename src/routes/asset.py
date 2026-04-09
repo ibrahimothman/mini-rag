@@ -17,6 +17,7 @@ from exceptions.asset_exception import (
 import traceback
 from exceptions.project import ProjectNotFoundException
 from enums.shared import SharedMessages
+from exceptions.shared import NotFoundException
 from repositories.asset_repository import AssetRepository
 from exceptions.db_exception import DBException
 from enums.asset_enum import AssetStatus
@@ -106,7 +107,8 @@ async def process_asset(
             project_id,
             request.assets_ids,
             request.chunk_size,
-            request.overlap_size
+            request.overlap_size,
+            request.embedding_dimensions
         )
 
         
@@ -117,8 +119,15 @@ async def process_asset(
                 **result
             }
         )
+
+    except NotFoundException as e:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            content={
+                "message": e.message
+            }
+        )
     except AssetNotFoundException as e:
-        logger.error(f"Asset not found: {e}")
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND, 
             content={

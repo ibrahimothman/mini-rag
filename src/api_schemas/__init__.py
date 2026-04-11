@@ -1,2 +1,2 @@
 from .asset import AssetProcessRequest, AssetResponse
-from .llm import QuestionRequest, EmbedRequest
+from .conversation import ConversationMessageRequest

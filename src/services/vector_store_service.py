@@ -21,4 +21,7 @@ class VectorStoreService:
     def create(self, collection_name: str, embedding_dimensions: int) -> str:
         self.client.create(collection_name, embedding_dimensions=embedding_dimensions)
 
+    def search_by_vector(self, collection_name: str, vector: list[float], limit: int = 10) -> list[dict]:
+        return self.client.search_by_vector(collection_name, vector, limit)
+
    

@@ -1,10 +1,10 @@
 from fastapi import FastAPI
-from routes import base_router, asset_router, project_router, llm_router, vector_db_router, chunk_router
+from routes import base_router, asset_router, project_router, vector_db_router, chunk_router, conversation_router
 from motor.motor_asyncio import AsyncIOMotorClient
 from utils.config import get_settings
 from beanie import init_beanie
 from contextlib import asynccontextmanager
-from models import Project, Chunk
+from models import Project, Chunk, Conversation, Message
 from models.assets import Asset, FileAsset, ImageAsset
 from store.llm.llm_factory import LLMFactory
 
@@ -22,6 +22,8 @@ async def lifespan(app: FastAPI):
             Asset,
             FileAsset,
             ImageAsset,
+            Conversation,
+            Message,
         ]
     )
 
@@ -37,6 +39,6 @@ app = FastAPI(lifespan=lifespan)
 app.include_router(base_router)
 app.include_router(asset_router)
 app.include_router(project_router)
-app.include_router(llm_router)
+app.include_router(conversation_router)
 app.include_router(vector_db_router)
 app.include_router(chunk_router)

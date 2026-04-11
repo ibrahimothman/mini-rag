@@ -12,6 +12,7 @@ class ChunkMetadata(BaseModel):
     title: str
     page: int = 0
     total_pages: int = 1
+    source: str | None = None
 
     
 

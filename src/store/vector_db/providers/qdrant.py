@@ -111,7 +111,7 @@ class QdrantProvider(IVectorDBStrategy):
             self.client.delete_collection(collection_name=collection_name)
 
         
-    def search_by_vector(self, collection_name: str, vector: List[float], limit: int | None = 10) -> List[dict]:
+    def search_by_vector(self, collection_name: str, vector: List[float], limit: int | None = 10,filter: dict | None = None) -> List[dict]:
         if not self.exists(collection_name):
             self.logger.error(f"Collection {collection_name} does not exist")
             raise VectorDBCollectionNotFoundException(f"Collection {collection_name} does not exist")
@@ -135,4 +135,4 @@ class QdrantProvider(IVectorDBStrategy):
         #   "time": 0.001
         # }
 
-        return response
+        return response.points

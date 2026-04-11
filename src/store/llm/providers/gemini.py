@@ -73,7 +73,7 @@ class GeminiProvider(ILLMStrategy):
         return response.text
 
 
-    def embed_texts(self, texts: List[str], input_type: InputType = InputType.QUERY, metadata: list[dict] | None = None) -> list[list[float]] | None:
+    def embed_texts(self, texts: List[str], input_type: InputType, metadata: list[dict] | None = None) -> list[list[float]] | None:
         if not self.client:
             self.logger.error("Gemini client not initialized")
             raise LLMEmbeddingException("Gemini client not initialized")
@@ -101,6 +101,7 @@ class GeminiProvider(ILLMStrategy):
             for embedding_obj in response.embeddings:
                 normalized_embedding = self._normalize_embedding(embedding_obj.values)
                 embeddings.append(normalized_embedding)
+
             
         return embeddings
 

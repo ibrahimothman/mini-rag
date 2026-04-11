@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     DEFAULT_OUTPUT_MAX_TOKENS: int | None = None
     DEFAULT_TEMPERATURE: float | None = None
 
+    CHAT_HISTORY_LIMIT: int | None = None
+    VECTOR_SEARCH_LIMIT: int | None = None
+    CREATE_MESSAGE_BATCH_SIZE: int | None = None
+    VECTOR_SEARCH_SCORE_THRESHOLD: float | None = None
+
     class Config:
         env_file = ".env"
 

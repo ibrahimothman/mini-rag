@@ -26,7 +26,7 @@ class ChunkRepository(BaseRepository[Chunk]):
     async def create_many(
         self, 
         chunks: list[Chunk],
-    ) -> list[PydanticObjectId]:
+    ):
 
         if not chunks:
             self.logger.error("No chunks to create")

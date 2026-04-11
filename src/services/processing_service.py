@@ -119,6 +119,7 @@ class FileProcessingService:
                 metadata=ChunkMetadata(
                     page=chunk.metadata.get("page", 0),
                     total_pages=chunk.metadata.get("total_pages", 1),
+                    source=asset.name,
                     title=f"{asset.name} | part {index + 1} | {chunk.page_content.split('.')[0].strip()}" # this can be helpful for better embeddings
                 ),
                 order=index,

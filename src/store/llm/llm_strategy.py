@@ -24,7 +24,7 @@ class ILLMStrategy(ABC):
         pass
 
     @abstractmethod
-    def embed_texts(self, texts: list[str], input_type: InputType | None = None, metadata: list[dict] | None = None) -> list[list[float]] | None:
+    def embed_texts(self, texts: list[str], input_type: InputType, metadata: list[dict] | None = None) -> list[list[float]] | None:
         pass
 
     @abstractmethod

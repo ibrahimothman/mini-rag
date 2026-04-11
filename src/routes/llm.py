@@ -12,9 +12,12 @@ from controllers.chat_controller import ChatController
 from fastapi.responses import JSONResponse
 from fastapi import status
 from enums.shared import SharedMessages
+from exceptions.chat_exception import ChatException
+from exceptions.shared import NotFoundException
 logger = getLogger("uvicorn.error")
 
 class GenerateRequest(BaseModel):
+    project_id: str
     question: str = Field(min_length=1)
     input_type: InputType = Field(default=InputType.QUERY)
     chat_history: List[dict] | None = None
@@ -27,19 +30,40 @@ llm_router = APIRouter(
 
 
 @llm_router.post("/generate")
-def generate(
+async def generate(
     request: GenerateRequest,
     ChatController: ChatController = Depends(ChatController),
 ):
 
     try:
-        response = ChatController.chat(question=request.question, chat_history=request.chat_history)
+        response = await ChatController.chat(
+            project_id=request.project_id, 
+            question=request.question, 
+            chat_history=request.chat_history, 
+            limit=request.limit
+        )
+
         return JSONResponse(
             status_code=status.HTTP_200_OK, 
             content={
                 "message": SharedMessages.SUCCESSFUL_OPERATION.value,
                 "response": response
             })
+    except ChatException as e:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST, 
+            content={
+                "message": e.message
+            }
+        )
+
+    except NotFoundException as e:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            content={
+                "message": e.message
+            }
+        )
     except Exception as e:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 

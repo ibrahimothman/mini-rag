@@ -58,7 +58,10 @@ class GeminiProvider(ILLMStrategy):
                 temperature=1,
                 max_output_tokens=max_output_tokens or self.default_output_max_tokens,
             ),
-            contents=messages[-1]["content"],
+            contents=[
+                {"role": msg["role"], "parts": [{"text": msg["content"]}]}
+                for msg in messages[1:]
+            ]
             # max_output_tokens=max_output_tokens or self.default_output_max_tokens,
         )
         

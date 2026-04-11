@@ -26,11 +26,13 @@ class ProjectController(BaseController):
         self.chunk_repository = ChunkRepository()
         self.vector_store_service = VectorStoreService()
         self.storage_service = StorageService(self.settings)
+        self.vector_store_service = VectorStoreService()
 
         self.logger = getLogger(__name__)
 
     async def create_project(self) -> Project:
         project = await self.project_repository.create(Project())
+        self.vector_store_service.create(project.vector_collection_name, self.settings.EMBEDDING_DIMENSIONS)
         return project
 
     def get_project_path(self, project_id: str) -> str:

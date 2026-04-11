@@ -8,7 +8,7 @@ from logging import getLogger
 from beanie import PydanticObjectId
 from exceptions.asset_exception import AssetNotFoundException
 from exceptions.db_exception import DBException
-from enums.asset_enum import AssetMessages, AssetStatus
+from enums.asset_enum import AssetMessages, AssetProcessingStatus
 from exceptions.asset_exception import AssetDeletionException
 import traceback
 
@@ -34,7 +34,7 @@ class AssetRepository(BaseRepository[Asset]):
         assets = await Asset.find(Asset.project_id == self._to_object_id(project_id), with_children=True).to_list()
         return assets
 
-    async def update_status(self, asset_id: str, status: AssetStatus) -> Asset:
+    async def update_status(self, asset_id: str, status: AssetProcessingStatus) -> Asset:
         asset_obj_id = self._to_object_id(asset_id)
         await Asset.find_one(Asset.id == asset_obj_id, with_children=True).update({
             "$set": {

@@ -20,7 +20,7 @@ from enums.shared import SharedMessages
 from exceptions.shared import NotFoundException
 from repositories.asset_repository import AssetRepository
 from exceptions.db_exception import DBException
-from enums.asset_enum import AssetStatus
+from enums.asset_enum import AssetProcessingStatus
 from pydantic import BaseModel
 from api_schemas.asset import AssetResponse
 
@@ -33,7 +33,7 @@ asset_router = APIRouter(
     tags=["api_v1", "assets"],
 )
 
-@asset_router.post("/upload/")
+@asset_router.post("/upload")
 async def upload_file(
     project_id: str | None = Form(None), 
     file: UploadFile = File(...), 
@@ -42,7 +42,6 @@ async def upload_file(
 
     failed_message = SharedMessages.FAILED_OPERATION.value
 
-    
     try:  
         result = await asset_upload_controller.handle_upload(project_id, file)
         return {
@@ -208,7 +207,7 @@ async def delete_asset(
 
 
 class AssetUpdateRequest(BaseModel):
-    status: AssetStatus
+    status: AssetProcessingStatus
 
 @asset_router.put("/{asset_id}")
 async def update_asset(

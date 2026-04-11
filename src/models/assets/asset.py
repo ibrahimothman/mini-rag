@@ -2,7 +2,7 @@ from beanie import Document, Indexed, PydanticObjectId, after_event, Update
 from datetime import datetime, timezone
 from pydantic import Field
 from typing import Annotated
-from enums.asset_enum import AssetStatus
+from enums.asset_enum import AssetProcessingStatus
 
 class Asset(Document):
     name: str
@@ -10,7 +10,7 @@ class Asset(Document):
     path: str
     asset_type: str
     size: int | None = None
-    status: AssetStatus = AssetStatus.UPLOADED
+    processing_status: AssetProcessingStatus = AssetProcessingStatus.NOT_STARTED
     created_at: datetime = datetime.now(timezone.utc)
     updated_at: datetime = datetime.now(timezone.utc)
     chunk_count: int | None = None

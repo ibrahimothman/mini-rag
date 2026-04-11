@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional
-from enums.asset_enum import AssetStatus
+from enums.asset_enum import AssetProcessingStatus
 from datetime import datetime
 
 class AssetProcessRequest(BaseModel):
@@ -13,7 +13,7 @@ class AssetResponse(BaseModel):
     id: str
     name: str
     project_id: str
-    status: AssetStatus
+    processing_status: AssetProcessingStatus
     asset_type: str
     created_at: datetime
     updated_at: datetime

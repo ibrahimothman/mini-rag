@@ -21,7 +21,7 @@ class GeminiProvider(ILLMStrategy):
         self.generation_model_id = settings.GENERATION_MODEL_ID
         self.embedding_model_id = settings.EMBEDDING_MODEL_ID
         self.embedding_dimensions = settings.EMBEDDING_DIMENSIONS
-        self.batch_size = 100
+        self.batch_size = settings.EMBEDDING_BATCH_SIZE
         self.client = genai.Client(
             api_key=self.api_key,
         )
@@ -78,21 +78,13 @@ class GeminiProvider(ILLMStrategy):
         if not self.embedding_model_id:
             self.logger.error("Embedding model not initialized")
             raise LLMEmbeddingException("Embedding model not initialized")
-
-        
-        # prepare the texts for embeddings
-        formatted_texts = []
-        for i, text in enumerate(texts):
-            meta = metadata[i] if metadata else {}
-            if input_type == InputType.DOCUMENT:
-                formatted_texts.append(self._prepare_document(text, meta.get("title")))
-            else:
-                formatted_texts.append(self._prepare_query(text))        
         
         embeddings = []
         # embed in batches. Max 100 requests at a time as per Gemini API docs
-        for i in range(0, len(formatted_texts), self.batch_size):
-            batch_formatted_texts = formatted_texts[i:i + self.batch_size]
+        for i in range(0, len(texts), self.batch_size):
+            batch_texts = texts[i:i + self.batch_size]
+            batch_metadata = metadata[i:i + self.batch_size] if metadata else None
+            batch_formatted_texts = self._format_texts_for_embedding(batch_texts, input_type, batch_metadata)
             response = self.client.models.embed_content(
                 model=self.embedding_model_id,
                 contents=batch_formatted_texts,
@@ -134,4 +126,16 @@ class GeminiProvider(ILLMStrategy):
         embedding_values_np = np.array(embedding)
         normed_embedding = embedding_values_np / np.linalg.norm(embedding_values_np)
         return normed_embedding.tolist()
+
+    
+    # the function is used to prepare the texts before embeddings
+    def _format_texts_for_embedding(self, texts: list[str], input_type: InputType, metadata: list[dict] | None) -> list[str]:
+        formatted_texts = []
+        for i, text in enumerate(texts):
+            meta = metadata[i] if metadata else {}
+            if input_type == InputType.DOCUMENT:
+                formatted_texts.append(self._prepare_document(text, meta.get("title")))
+            else:
+                formatted_texts.append(self._prepare_query(text))
+        return formatted_texts
 

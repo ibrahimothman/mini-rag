@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     ASSET_MIME_MAP: list[str]
     ASSET_MAX_SIZE: int
     ASSET_CHUNK_BATCH_SIZE: int
+    ASSET_PROCESSING_BATCH_SIZE: int
     CHUNK_SIZE: int
     OVERLAP_SIZE: int
 
@@ -29,9 +30,11 @@ class Settings(BaseSettings):
     COHERE_API_KEY: str | None = None
     GROQ_API_KEY: str | None = None
     GEMINI_API_KEY: str | None = None
+    GEMINI_EMBEDDING_BATCH_SIZE: int | None = None
     GENERATION_MODEL_ID: str | None = None
     EMBEDDING_MODEL_ID: str | None = None
     EMBEDDING_DIMENSIONS: int | None = None
+    EMBEDDING_BATCH_SIZE: int | None = None
     DEFAULT_INPUT_MAX_CHARACTERS: int | None = None
     DEFAULT_OUTPUT_MAX_TOKENS: int | None = None
     DEFAULT_TEMPERATURE: float | None = None

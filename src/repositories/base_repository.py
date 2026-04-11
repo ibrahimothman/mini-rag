@@ -12,7 +12,7 @@ class BaseRepository[T: Document]:
         self.model = model
         self.settings = get_settings()
 
-    def _get_sort_fileds(self) -> dict:
+    def _get_sort_fields(self) -> dict:
         return {}
 
     def _resolve_sort_field(self, sort_by: str) -> str:

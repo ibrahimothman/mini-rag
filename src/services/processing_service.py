@@ -8,20 +8,22 @@ from models.assets.asset import Asset
 from store.llm.enum import InputType
 from models.chunk import Chunk, ChunkMetadata
 from beanie import PydanticObjectId
-from enums.asset_enum import AssetStatus
+from enums.asset_enum import AssetProcessingStatus
 from logging import getLogger
 import traceback
-import uuid
 from utils import helpers
 from datetime import datetime, timezone
+from utils.config import Settings
+from enums.asset_enum import ChunkStatus
+from api_schemas.shared import PaginationRequest
 
 class FileProcessingService:
-    def __init__(self):
+    def __init__(self, settings: Settings):
         self.embedding_service = EmbeddingService()
         self.vector_store_service = VectorStoreService()
         self.asset_repository = AssetRepository()
         self.chunk_repository = ChunkRepository()
-
+        self.settings = settings
         self.logger = getLogger(__name__)
 
     async def process(
@@ -29,135 +31,126 @@ class FileProcessingService:
         asset: Asset, 
         chunk_size: int, 
         overlap_size: int, 
-        embedding_dimensions: int,
         project_vector_collection_name: str
     ) -> list:
+        
+        processing_batch_size = self.settings.ASSET_PROCESSING_BATCH_SIZE
+        chunks_count = 0
 
-        current_asset_status = asset.status
-        chunks = []
-        chunks_ids = None
-        embeddings = None
-        vectors_stored = False
+        try:
+            
+            existing_chunks_count = await self.chunk_repository.count_by_asset_id(asset.id)
+            # never processed -> chunk and save
+            if existing_chunks_count == 0:
+                self.logger.info(f"Chunking asset {asset.id}")
+                raw_chunks = self._chunk_asset(asset, chunk_size, overlap_size)
+                await self.chunk_repository.create_many(raw_chunks)
+                chunks_count = len(raw_chunks)
 
-        # uploaded, chunked, chunked_failed, embedded_failed, processed, processing_failed
+            else:
+                self.logger.info(f"Asset {asset.id} already has {existing_chunks_count} chunks")
+                chunks_count = existing_chunks_count
+            
+            # start processing the unprocessed chunks in batches
+            count = 0
+            while True:
+                self.logger.info(f"Getting unprocessed chunks for asset {asset.id}")
+                total, unprocessed_chunks = await self.chunk_repository.get_by_asset_id(
+                    asset_id=asset.id,
+                    filters={"asset_id": asset.id, "status": [ChunkStatus.CREATED, ChunkStatus.FAILED]},
+                    pagination=PaginationRequest(page=1, limit=processing_batch_size)
+                )
+
+                if not unprocessed_chunks: # no more unprocessed chunks
+                    break
+
+                # embed and store the embeddings
+                embeddings = self._embed_chunks(unprocessed_chunks)
+                self._store_embeddings(embeddings, unprocessed_chunks, project_vector_collection_name)
+
+                # update the chunks status to processed
+                await self.chunk_repository.update_many(unprocessed_chunks, {
+                    "status": ChunkStatus.PROCESSED
+                })
+
+                count += len(unprocessed_chunks)
+                self.logger.info(f"Processed {chunks_count}/{total} chunks for asset {asset.id}")
 
         
-        try:
-            skip_chunking = current_asset_status == AssetStatus.EMBEDDING_FAILED
-            if skip_chunking:
-                chunks = await self.chunk_repository.get_by_asset_id(asset.id)
-                chunks_ids = [chunk.id for chunk in chunks]
-            else:   
-                # 1. load the asset
-                content = LoadingService.load(asset)
+            # finally, update the asset status
+            await self.asset_repository.update(asset.id, {
+                "processing_status": AssetProcessingStatus.PROCESSED,
+                "last_processing_at": datetime.now(timezone.utc)
 
-                # 2. chunk
-                raw_chunks = ChunkingService.chunk(content, chunk_size, overlap_size)
-                
-                
-                # 3. store chunks to MongoDB
-                chunks = [
-                    Chunk(
-                        content=chunk.page_content,
-                        metadata=ChunkMetadata(
-                            page=chunk.metadata.get("page", 0),
-                            total_pages=chunk.metadata.get("total_pages", 1),
-                            title=f"{asset.name} | part {index + 1} | {chunk.page_content.split('.')[0].strip()}" # this can be helpful for better embeddings
-                        ),
-                        order=index,
-                        asset_id=asset.id,
-                        project_id=asset.project_id
-                    ) for index, chunk in enumerate(raw_chunks)
-                ]
-
-                chunks_ids = await self.chunk_repository.create_many(chunks)
-
-                # mark the asset as successfully chunked
-                current_asset_status = AssetStatus.CHUNKED
-
-            
-                
-            # 4. embed
-            embeddings = self.embedding_service.embed(
-                texts=[chunk.content for chunk in chunks],
-                input_type=InputType.DOCUMENT,
-                metadata=[chunk.metadata.model_dump() for chunk in chunks]
-            )
-
-            #5. store chunks to vector sotre
-            # 5.1 get or create the collection
-            if not self.vector_store_service.exists(project_vector_collection_name):
-                self.vector_store_service.create(project_vector_collection_name, embedding_dimensions)
-
-            self.vector_store_service.store(
-                collection_name=project_vector_collection_name,
-                vectors=embeddings,
-                ids=[helpers.object_id_to_uuid(id) for id in chunks_ids],
-                payloads=[{
-                    "text": chunk.content,
-                    "asset_id": str(chunk.asset_id),
-                    "order": chunk.order,
-                    **chunk.metadata.model_dump()
-                } for chunk in chunks]
-                
-            )
-            vectors_stored = True
-
-            # mark the asset as successfully embedded
-            current_asset_status = AssetStatus.PROCESSED
-
-            
-            try:    
-                await self.asset_repository.update(asset.id, {
-                    "status": current_asset_status,
-                    "processed_at": datetime.now(timezone.utc)
-                })
-            except Exception as e:
-                self.logger.error(f"could not update asset status in the db. Current asset status: {current_asset_status}. Error: {traceback.format_exc()}")
+            })
 
             return {
                 "asset_id": str(asset.id),
-                "status": AssetStatus.PROCESSED,
-                "chunks_count": len(chunks),
+                "processing_status": AssetProcessingStatus.PROCESSED,
+                "chunks_count": chunks_count,
             }
             
 
             
         except Exception as e:
-
-            if not chunks_ids:
-                current_asset_status = AssetStatus.CHUNKING_FAILED
-
-            elif not embeddings:    
-                current_asset_status = AssetStatus.EMBEDDING_FAILED
-
-            elif not vectors_stored:
-                self.vector_store_service.delete(
-                    collection_name=project_vector_collection_name,
-                    filters={
-                        "asset_id": str(asset.id)
-                    }
-                )
-                current_asset_status = AssetStatus.EMBEDDING_FAILED
-
-
-            self.logger.error(f"Asset processing failed. Current asset status: {current_asset_status}. Error: {traceback.format_exc()}")
-
-            try:
-                await self.asset_repository.update(asset.id, {
-                    "status": current_asset_status,
-                    "processed_at": datetime.now(timezone.utc)
-                })
-            except Exception as e:
-                self.logger.error(f"could not update asset status in the db after failed processing. Current asset status: {current_asset_status}. Error: {traceback.format_exc()}")
+            self.logger.error(f"Asset processing failed. Error: {traceback.format_exc()}")
+            await self.asset_repository.update(asset.id, {
+                "processing_status": AssetProcessingStatus.FAILED,
+                "last_processing_at": datetime.now(timezone.utc)
+            })
             
-
             return {
                 "asset_id": str(asset.id),
-                "status": AssetStatus.PROCESSING_FAILED,
-                "chunks_count": len(chunks),
+                "processing_status": AssetProcessingStatus.FAILED,
+                "chunks_count": chunks_count,
             }
 
+    def _chunk_asset(self, asset: Asset, chunk_size: int, overlap_size: int) -> list[Chunk]:
+        # 1. load the asset
+        content = LoadingService.load(asset)
+
+        # 2. chunk
+        raw_chunks = ChunkingService.chunk(content, chunk_size, overlap_size)
+
+        # 3. create chunks
+        return [
+            Chunk(
+                content=chunk.page_content,
+                metadata=ChunkMetadata(
+                    page=chunk.metadata.get("page", 0),
+                    total_pages=chunk.metadata.get("total_pages", 1),
+                    title=f"{asset.name} | part {index + 1} | {chunk.page_content.split('.')[0].strip()}" # this can be helpful for better embeddings
+                ),
+                order=index,
+                asset_id=asset.id,
+                project_id=asset.project_id
+            ) for index, chunk in enumerate(raw_chunks)
+        ]
+
+    def _embed_chunks(self, chunks: list[Chunk]) -> list[list[float]]:
+        embeddings = self.embedding_service.embed(
+            texts=[chunk.content for chunk in chunks],
+            input_type=InputType.DOCUMENT,
+            metadata=[chunk.metadata.model_dump() for chunk in chunks])
+        return embeddings
+
+    def _store_embeddings(self, embeddings: list[list[float]], chunks: list[Chunk], project_vector_collection_name: str) -> None:
+        ids = []
+        payloads = []
+        for chunk in chunks:
+            ids.append(helpers.object_id_to_uuid(chunk.id))
+            payloads.append({
+                "text": chunk.content,
+                "asset_id": str(chunk.asset_id),
+                **chunk.metadata.model_dump()
+            })
+
+        self.vector_store_service.store(
+            collection_name=project_vector_collection_name,
+            vectors=embeddings,
+            ids=ids,
+            payloads=payloads
+        )
        
 
 

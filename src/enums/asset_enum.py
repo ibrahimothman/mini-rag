@@ -24,14 +24,15 @@ class AssetMessages(Enum):
     CHUNK_PROCESSING_FAILED = "Chunk processing failed"
     ASSET_PROCESSING_PARTIALLY_SUCCESSFULLY = "Asset processing is partially successful"
 
-class AssetStatus(str, Enum):
-    UPLOADED = "uploaded"
-    PROCESSED = "processed"
-    PROCESSING_FAILED = "processing_failed"
-    PROCESSING = "processing"
+class AssetProcessingStatus(str, Enum):
+    NOT_STARTED = "not_started"
     CHUNKED = "chunked"
-    CHUNKING_FAILED = "chunking_failed"
-    EMBEDDED = "embedded"
-    EMBEDDING_FAILED = "embedding_failed"
+    PROCESSED = "processed"
+    FAILED = "failed"
+
+class ChunkStatus(str, Enum):
+    CREATED = "created"
+    PROCESSED = "processed"
+    FAILED = "failed"
 
    

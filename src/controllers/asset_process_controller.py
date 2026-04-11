@@ -1,7 +1,7 @@
 from .base_controller import BaseController
 from models.chunk import Chunk
 from exceptions.asset_exception import AssetProcessingException
-from enums.asset_enum import AssetMessages, AssetStatus
+from enums.asset_enum import AssetMessages, AssetProcessingStatus
 from exceptions.asset_exception import AssetNotFoundException, AssetProcessingException
 
 from logging import getLogger
@@ -27,7 +27,7 @@ class AssetProcessController(BaseController):
         self.asset_repository = AssetRepository()
         self.chunk_repository = ChunkRepository()
         self.project_repository = ProjectRepository()
-        self.file_processing_service = FileProcessingService()
+        self.file_processing_service = FileProcessingService(self.settings)
         self.logger = getLogger(__name__)
 
 
@@ -73,8 +73,8 @@ class AssetProcessController(BaseController):
             }
             
         # ensure to unprocess processed assets
-        processed = [r for r in assets if r.status == AssetStatus.PROCESSED]
-        unprocessed = [r for r in assets if r.status != AssetStatus.PROCESSED]
+        processed = [r for r in assets if r.processing_status == AssetProcessingStatus.PROCESSED]
+        unprocessed = [r for r in assets if r.processing_status != AssetProcessingStatus.PROCESSED]
 
         if not unprocessed:
             return {
@@ -91,7 +91,7 @@ class AssetProcessController(BaseController):
         chunks_count = 0       
         # process the asset in concurrent manner
         results = await asyncio.gather(
-            *[self.file_processing_service.process(asset, chunk_size, overlap_size, embedding_dimensions, project.vector_collection_name) for asset in unprocessed],
+            *[self.file_processing_service.process(asset, chunk_size, overlap_size, project.vector_collection_name) for asset in unprocessed],
             return_exceptions=True
         )
 
@@ -105,8 +105,8 @@ class AssetProcessController(BaseController):
 
             chunks_count += result.get("chunks_count", 0)
        
-        succeeded = [r for r in results if r["status"] == AssetStatus.PROCESSED]
-        failed = [r for r in results if r["status"] == AssetStatus.PROCESSING_FAILED]
+        succeeded = [r for r in results if r["processing_status"] == AssetProcessingStatus.PROCESSED]
+        failed = [r for r in results if r["processing_status"] == AssetProcessingStatus.FAILED]
 
         return {
             "project_id": str(project.id),
